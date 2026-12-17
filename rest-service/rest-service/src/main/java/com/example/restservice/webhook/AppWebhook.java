@@ -1,14 +1,11 @@
 package com.example.restservice.webhook;
 
 import com.example.restservice.respondOk;
+import com.example.restservice.services.AppService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.client.RestClient;
 
 @RestController("appWebhook")
@@ -18,12 +15,11 @@ public class AppWebhook {
     private respondOk acknowledgement;
 
     @Autowired
-    private WarehouseServiceSender sender;
+    private WarehouseServiceSender warehouseServiceSender;
 
     @PostMapping("/webhook/ping")
-    public String ping(@RequestBody byte[] body,
-                          @RequestHeader(value = "Content-Type", required = false) MediaType contentType) {
-        sender.forward(body, contentType);
+    public String ping(@RequestBody AppService.Order order) {
+        warehouseServiceSender.forward(order);
         return acknowledgement.respondOk();
     }
 }
@@ -35,11 +31,8 @@ class WarehouseServiceSender {
     private RestClient restClient;
 
     @Async
-    public void forward(byte[] body, MediaType contentType) {
+    public void forward(AppService.Order body) {
         var request = restClient.post().uri("/service/newOrder");
-        if (contentType != null) {
-            request.contentType(contentType);
-        }
         request.body(body).retrieve().toBodilessEntity();
     }
 }
