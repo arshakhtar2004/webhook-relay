@@ -6,7 +6,7 @@ import java.util.List;
 
 public class Database {
     public enum OrderStatus {
-        CREATED, PACKED, PICKED_UP, DELIVERED
+        CREATED, PACKED, DELIVERED
     }
 
     public record OrderEvent(String name, Instant timestamp) {}
@@ -15,7 +15,7 @@ public class Database {
     private final int productId;
     private final int quantity;
     String handlingCode;
-    String pincode;
+    Integer pincode;
     boolean customerNotified;
     OrderStatus currentStatus = OrderStatus.CREATED;
     final List<OrderEvent> eventHistory = new ArrayList<>();
@@ -24,28 +24,27 @@ public class Database {
         this.orderId = orderId;
         this.productId = productId;
         this.quantity = quantity;
-        eventHistory.add(new OrderEvent("CREATED", Instant.now()));
+        recordEvent(currentStatus.name());
     }
 
-    public void updateWarehouse(String handlingCode, OrderStatus status) {
+    public void updateWarehouse(String handlingCode) {
         this.handlingCode = handlingCode;
-        this.currentStatus = status;
-        recordEvent(status.name());
+        this.currentStatus = OrderStatus.PACKED;
+        recordEvent(currentStatus.name());
     }
 
-    public void updateDelivery(OrderStatus status) {
-        currentStatus = status;
-        recordEvent(status.name());
+    public void updateDelivery(int pincode) {
+        this.pincode = pincode;
+        this.currentStatus = OrderStatus.DELIVERED;
+        recordEvent(currentStatus.name());
     }
 
     public void updateCustomer() {
-        customerNotified = true;
+        this.customerNotified = true;
         recordEvent("CUSTOMER_NOTIFIED");
     }
 
-    public void recordEvent(String event) {
+    private void recordEvent(String event) {
         eventHistory.add(new OrderEvent(event, Instant.now()));
     }
-
 }
-

@@ -1,6 +1,5 @@
-package com.example.restservice.webhook;
+package com.example.restservice;
 
-import com.example.restservice.OrderStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -15,6 +14,8 @@ public class DepartmentWebhook {
 
     @PostMapping("/webhook/department")
     public Map<String, Object> viewOrder(@RequestParam("orderId") String orderId) {
-        return order1.getValuesInitialised(orderId);
+        synchronized (order1) {
+            return order1.getValuesInitialised(orderId);
+        }
     }
 }

@@ -3,9 +3,12 @@ package com.example.restservice.services;
 import com.example.restservice.OrderStore;
 import com.example.restservice.respondOk;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 
 @RestController("warehouseService")
@@ -17,37 +20,32 @@ public class WarehouseService {
     private OrderStore order1;
 
     @Autowired
-    private WarehouseWebhookSender warehouseWebhookSender;
+    private WarehouseWebhookSender sender;
 
     public record Order(String orderId, String handlingCode) {}
 
-    @PostMapping("/service/newOrder")
-    public String ping(@RequestBody WarehouseService.Order order) {
-
-        if (order.handlingCode() != null) {
-            order1.WareHouseUpdate(order.orderId(), order.handlingCode());
-            warehouseWebhookSender.forward(order);
-        }
+    @PostMapping("/service/newOrder/received")
+    public ResponseEntity<String> receive(@RequestBody AppService.Order order) {
         return acknowledgement.respondOk();
     }
 
-    @PostMapping("/valuedena")
-    public void valuesdena(@RequestParam("orderId") String orderId) {
-        order1.getValuesInitialised(orderId).forEach((name, value) -> {
-            if (value != null) System.out.println(name + " = " + value);
-        });
+    @PostMapping("/service/newOrder")
+    public ResponseEntity<String> ping(@RequestBody Order order) {
+        synchronized (order1) {
+            order1.updateWarehouse(order.orderId(), order.handlingCode());
+        }
+        sender.forward(order);
+        return acknowledgement.respondOk();
     }
 }
 
 @Service
 class WarehouseWebhookSender {
-
     @Autowired
     private RestClient restClient;
 
     @Async
     public void forward(WarehouseService.Order order) {
-        var request = restClient.post().uri("/webhook/newOrder");
-        request.body(order).retrieve().toBodilessEntity();
+        restClient.post().uri("/webhook/newOrder").body(order).retrieve().toBodilessEntity();
     }
 }

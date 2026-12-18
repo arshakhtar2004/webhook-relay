@@ -1,10 +1,10 @@
 package com.example.restservice.webhook;
 
-import com.example.restservice.Database.OrderStatus;
-import com.example.restservice.OrderStore;
 import com.example.restservice.respondOk;
+import com.example.restservice.services.CustomerService;
 import com.example.restservice.services.DeliveryService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,17 +18,11 @@ public class DeliveryWebhook {
     private respondOk acknowledgement;
 
     @Autowired
-    private OrderStore order1;
-
-    @Autowired
     private CustomerServiceSender sender;
 
     @PostMapping("/webhook/delivery")
-    public String ping(@RequestBody DeliveryService.Order order) {
-        order1.updateDelivery(order.orderId(), order.status());
-        if (order.status() == OrderStatus.DELIVERED) {
-            sender.forward(order);
-        }
+    public ResponseEntity<String> ping(@RequestBody DeliveryService.Order order) {
+        sender.forward(new CustomerService.Order(order.orderId()));
         return acknowledgement.respondOk();
     }
 }
@@ -39,7 +33,7 @@ class CustomerServiceSender {
     private RestClient restClient;
 
     @Async
-    public void forward(DeliveryService.Order order) {
+    public void forward(CustomerService.Order order) {
         restClient.post().uri("/service/notification").body(order).retrieve().toBodilessEntity();
     }
 }
